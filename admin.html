@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#6d28d9" />
+<title>HustleGram-X — Admin Panel</title>
+<style>
+  :root{
+    --bg:#120c1d;--panel:#1c1330;--panel-2:#261942;--panel-3:#322157;
+    --indigo:#6d28d9;--line:rgba(196,181,253,.18);--fg:#f5f3ff;--muted:#b8a9d9;
+    --ok:#a855f7;--err:#f43f5e;--amber:#f59e0b;--cyan:#c084fc;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100dvh;
+    background:radial-gradient(circle at top,#28164d,var(--bg) 58%);
+    color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  button,input,textarea,select{font-family:inherit}
+  .shell{max-width:600px;margin:0 auto;padding:calc(12px + var(--sat)) 12px calc(32px + var(--sab));display:flex;flex-direction:column;gap:14px}
+
+  /* Auth Gate */
+  .auth-card{
+    max-width:410px;margin:54px auto;background:rgba(28,19,48,.96);border:1px solid var(--line);
+    border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+
+  /* Header matching HustleGram-X */
+  .head-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:12px;box-shadow:0 10px 28px rgba(0,0,0,.24)}
+  .head-top{display:flex;align-items:center;gap:10px}
+  .hg-box{
+    width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(135deg,#8b5cf6,#6d28d9);
+    display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;
+  }
+  .head-title{font-weight:800;font-size:16px;line-height:1.15}
+  .head-sub{font-size:12px;color:var(--muted)}
+  .controls-hero{
+    margin-left:auto;background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:0;border-radius:14px;
+    padding:11px 15px;font-weight:800;font-size:13px;cursor:pointer;
+    box-shadow:0 10px 24px rgba(109,40,217,.35);
+  }
+  .sync-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;
+    font-size:11px;font-weight:800;background:rgba(16,185,129,.16);color:#6ee7b7;
+    border:1px solid rgba(16,185,129,.35);white-space:nowrap;
+  }
+  .sync-pill.syncing{background:rgba(56,189,248,.18);color:#7dd3fc;border-color:rgba(56,189,248,.45)}
+  .sync-pill.err{background:rgba(244,63,94,.18);color:#fda4af;border-color:rgba(244,63,94,.45)}
+
+  /* Pill Nav Strip */
+  .nav-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .nav-pill{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:transform .12s ease,background .15s ease;
+  }
+  .nav-pill:active{transform:scale(.97)}
+  .nav-pill.active{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff}
+  .pill-cnt{
+    background:rgba(255,255,255,.14);color:#f5f3ff;border-radius:999px;
+    padding:1px 7px;font-size:11px;font-weight:800;
+  }
+
+  /* Group Controls bar */
+  .section-title{font-size:16px;font-weight:800;margin:2px 2px 0}
+  .action-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:12px;padding:9px 14px;font-weight:700;font-size:13px;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    transition:transform .12s ease,opacity .15s ease,background .15s ease;
+  }
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:disabled{opacity:.65;cursor:not-allowed}
+  .btn.primary{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff}
+  .btn.lock{border-color:rgba(245,158,11,.65);color:#fbbf24;background:rgba(245,158,11,.12)}
+  .btn.ok{background:#10b981;border-color:transparent;color:#052e16}
+  .btn.danger{border-color:rgba(244,63,94,.55);color:#fda4af;background:rgba(244,63,94,.14)}
+  .btn.sm{padding:6px 10px;font-size:11.5px;border-radius:9px}
+
+  /* 2x2 Stat Grid */
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:16px;display:flex;flex-direction:column;gap:4px;cursor:pointer;
+    box-shadow:0 10px 28px rgba(0,0,0,.22);
+  }
+  .stat-cap{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .stat-num{font-size:28px;font-weight:900;line-height:1.1}
+  .stat-foot{font-size:12px;color:var(--muted)}
+  .stat-foot .ok{color:#34d399;font-weight:700}
+  .stat-foot .err{color:#fda4af;font-weight:700}
+
+  /* Panels */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;box-shadow:0 10px 28px rgba(0,0,0,.22)}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11.5px;font-weight:800;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+  .field input,.field textarea,.field select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:12px;padding:10px 12px;outline:none;font-size:13.5px;
+  }
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(196,181,253,.12);min-width:0}
+  .row:last-child{border-bottom:0}
+  .row-main{min-width:0;flex:1}
+  .row-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-actions{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+  .tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+  .tag.ban{color:#fda4af;border-color:rgba(244,63,94,.5);background:rgba(244,63,94,.15)}
+  .tag.mute{color:#fde68a;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.15)}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-3);border:1px solid #a855f7;color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:12.5px;display:none;z-index:200;white-space:nowrap;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+  .toast.show{display:block}
+
+  .toolbar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn.info{background:rgba(56,189,248,.16);color:#7dd3fc;border-color:rgba(56,189,248,.45)}
+  .badge-soft{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel-3);color:var(--cyan);border:1px solid var(--line)}
+
+  /* Instant Verification Tick Badges & Buttons */
+  .v-badge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-left:4px;flex-shrink:0}
+  .v-badge svg{width:15px;height:15px;display:block}
+  .v-badge.blue{color:#38bdf8;filter:drop-shadow(0 0 6px rgba(56,189,248,.45))}
+  .v-badge.red{color:#ef4444;filter:drop-shadow(0 0 6px rgba(239,68,68,.45))}
+  .btn.v-blue{border-color:rgba(56,189,248,.55);color:#7dd3fc;background:rgba(56,189,248,.12)}
+  .btn.v-blue.active{background:#0284c7;border-color:transparent;color:#fff;box-shadow:0 0 0 2px rgba(56,189,248,.35)}
+  .btn.v-red{border-color:rgba(239,68,68,.55);color:#fca5a5;background:rgba(239,68,68,.12)}
+  .btn.v-red.active{background:#dc2626;border-color:transparent;color:#fff;box-shadow:0 0 0 2px rgba(239,68,68,.35)}
+  .tag.vblue{color:#7dd3fc;border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.15)}
+  .tag.vred{color:#fca5a5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.15)}
+  .tick-pending{outline:2px solid rgba(250,204,21,.75);animation:tickPulse .7s ease-in-out infinite alternate}
+  @keyframes tickPulse{from{opacity:.65}to{opacity:1}}
+
+  .audit-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+  .audit-item{font-size:12px;padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+</style>
+</head>
+<body>
+
+  <!-- AUTH GATE -->
+  <div class="auth-card" id="adminAuthCard">
+    <div class="head-top">
+      <div class="hg-box">HG</div>
+      <div>
+        <div class="head-title">HustleGram-X</div>
+        <div class="head-sub">Admin Panel</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Admin Passcode</label>
+      <input id="adminPassInput" type="password" placeholder="Enter passcode" onkeydown="if(event.key==='Enter')unlockAdmin()" />
+    </div>
+    <button class="btn primary" type="button" onclick="unlockAdmin()">Unlock Controls</button>
+    <div id="adminAuthMsg" style="font-size:12.5px;color:#fda4af;min-height:18px"></div>
+    <div class="head-sub">Password required</div>
+  </div>
+
+  <!-- ADMIN SHELL -->
+  <div class="shell" id="adminShell" style="display:none">
+    <header class="head-card">
+      <div class="head-top">
+        <div class="hg-box">HG</div>
+        <div>
+          <div class="head-title">HustleGram-X</div>
+          <div class="head-sub">Admin Panel · Instant Tick Sync</div>
+        </div>
+        <span class="sync-pill" id="liveSyncPill">Live</span>
+        <button class="controls-hero" type="button" onclick="setSection('controls')">⚙ Controls</button>
+      </div>
+      <div class="nav-pills" id="adminNavPills">
+        <button class="nav-pill active" type="button" data-sec="controls">👥 Users <span class="pill-cnt" id="cntUsers">0</span></button>
+        <button class="nav-pill" type="button" data-sec="chat">💬 All Chats <span class="pill-cnt" id="cntChat">0</span></button>
+        <button class="nav-pill" type="button" data-sec="dms">✉️ DMs <span class="pill-cnt" id="cntDms">0</span></button>
+        <button class="nav-pill" type="button" data-sec="channels">📡 Channels <span class="pill-cnt" id="cntChs">0</span></button>
+        <button class="nav-pill" type="button" data-sec="statuses">🟢 Status <span class="pill-cnt" id="cntStats">0</span></button>
+        <button class="nav-pill" type="button" data-sec="bans">🚫 Bans & Mutes <span class="pill-cnt" id="cntBans">0</span></button>
+      </div>
+    </header>
+
+    <div class="section-title">Group Controls</div>
+    <div class="action-bar">
+      <button class="btn" type="button" onclick="refreshAll(true)">↻ Refresh</button>
+      <button class="btn primary" type="button" id="btnSiteState" onclick="toggleSiteLock()">🔓 Open Site</button>
+      <button class="btn lock" type="button" id="btnLockAction" onclick="toggleSiteLock()">🔒 Lock</button>
+      <a class="btn" href="index_3.html" style="text-decoration:none">↗ App</a>
+      <button class="btn danger" type="button" onclick="lockAdmin()">⏏</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card" onclick="setSection('controls')">
+        <div class="stat-cap">MEMBERS</div>
+        <div class="stat-num" id="statMembers">0</div>
+        <div class="stat-foot" id="statMembersSub">0 banned · 0 muted</div>
+      </div>
+      <div class="stat-card" onclick="setSection('chat')">
+        <div class="stat-cap">MESSAGES</div>
+        <div class="stat-num" id="statMsgs">0</div>
+        <div class="stat-foot" id="statMsgsSub"><span class="ok">Open</span></div>
+      </div>
+      <div class="stat-card" onclick="setSection('channels')">
+        <div class="stat-cap">CHANNELS</div>
+        <div class="stat-num" id="statChs">0</div>
+        <div class="stat-foot" id="statChsSub"><span class="ok">Live</span></div>
+      </div>
+      <div class="stat-card" onclick="setSection('statuses')">
+        <div class="stat-cap">STATUS POSTS</div>
+        <div class="stat-num" id="statStats">0</div>
+        <div class="stat-foot" id="statStatsSub"><span class="ok">Public</span></div>
+      </div>
+    </div>
+
+    <!-- USERS & CONTROLS -->
+    <section class="sec-panel" id="sec-controls">
+      <div class="card">
+        <strong style="font-size:15px">Group Chat Controls</strong>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title">Lock Group Chat</div>
+            <div class="row-sub">Mute regular users in main chat</div>
+          </div>
+          <button class="btn lock sm" type="button" id="btnChatLock" onclick="toggleChatLock()">🔒 Lock Chat</button>
+        </div>
+        <div class="field">
+          <label>PINNED NOTICE</label>
+          <div style="display:flex;gap:8px">
+            <input id="pinNoticeInput" placeholder="Pinned notice banner..." />
+            <button class="btn primary sm" type="button" onclick="savePinNotice()">📌 Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong>👥 Users & Verification Ticks</strong>
+          <input id="userSearch" placeholder="Search @handle..." oninput="renderUsers()" style="max-width:190px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 11px" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input id="quickTickHandle" placeholder="Assign tick to @handle..." onkeydown="if(event.key==='Enter')quickAssignTick('blue')" style="flex:1;min-width:150px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:6px 11px" />
+          <button class="btn v-blue sm" type="button" onclick="quickAssignTick('blue')">🔵 Blue Tick</button>
+          <button class="btn v-red sm" type="button" onclick="quickAssignTick('red')">🔴 Red Tick</button>
+          <button class="btn ghost sm" type="button" onclick="quickAssignTick(null)">✕ Clear</button>
+        </div>
+        <div id="usersList"></div>
+      </div>
+
+      <div class="card" id="hgAdminEnhancedCard" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong>🛡 Quick Ops & Audit Log</strong>
+          <div class="toolbar-row">
+            <button class="btn info sm" type="button" onclick="exportAdminSnapshot()">⬇ Export JSON</button>
+            <button class="btn ghost sm" type="button" onclick="clearAuditLog()">Clear Log</button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <span class="badge-soft" id="opsSyncBadge">Sync: Ready</span>
+          <span class="badge-soft" id="opsDmMsgBadge">DM Msgs: 0</span>
+          <span class="badge-soft" id="opsDropBadge">Drops: 0</span>
+          <span class="badge-soft" id="opsTickBadge">Ticks: 0</span>
+        </div>
+        <div class="audit-box" id="adminAuditList"></div>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section class="sec-panel" id="sec-chat" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>💬 Chat Messages</strong>
+          <button class="btn danger sm" type="button" onclick="clearChat()">🗑 Clear All</button>
+        </div>
+        <div id="chatList"></div>
+      </div>
+    </section>
+
+    <!-- DMS -->
+    <section class="sec-panel" id="sec-dms" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>✉️ DM Threads</strong>
+          <button class="btn danger sm" type="button" onclick="clearAllDms()">🗑 Clear All DMs</button>
+        </div>
+        <div id="dmList"></div>
+      </div>
+    </section>
+
+    <!-- CHANNELS -->
+    <section class="sec-panel" id="sec-channels" style="display:none">
+      <div class="card">
+        <strong>📡 Channels</strong>
+        <div id="channelList"></div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <strong>📝 Channel Messages (Drops)</strong>
+        <div id="dropList"></div>
+      </div>
+    </section>
+
+    <!-- STATUSES -->
+    <section class="sec-panel" id="sec-statuses" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>🟢 Status Updates</strong>
+          <button class="btn danger sm" type="button" onclick="clearStatuses()">🗑 Clear All</button>
+        </div>
+        <div id="statusList"></div>
+      </div>
+    </section>
+
+    <!-- BANS & MUTES -->
+    <section class="sec-panel" id="sec-bans" style="display:none">
+      <div class="card">
+        <strong>🚫 Ban / Mute Anyone</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="targetHandleInput" placeholder="@handle or channel:handle" style="flex:1;min-width:180px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 12px" />
+          <button class="btn danger sm" type="button" onclick="banTarget()">🚫 Ban</button>
+          <button class="btn lock sm" type="button" onclick="muteTarget()">🔇 Mute</button>
+        </div>
+        <div id="bansList"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch { return f; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const normHandle = h => {
+    const s = String(h || '').trim().toLowerCase().replace(/^@+/, '');
+    return s ? '@' + s : '';
+  };
+
+  const VERIFY_KEY = 'hg_verified_users_v1';
+  const AUDIT_KEY = 'hg_admin_audit_v9';
+  const VERIFY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.5 12l-2.3-2.6.3-3.5-3.4-.8-1.8-3L12 3.5 8.8 2.1l-1.8 3-3.4.8.3 3.5L1.5 12l2.3 2.6-.3 3.5 3.4.8 1.8 3L12 20.5l3.2 1.4 1.8-3 3.4-.8-.3-3.5L22.5 12zm-11.9 3.6L7.4 12.4l1.4-1.4 1.8 1.8 4.6-4.6 1.4 1.4-6 6z"/></svg>';
+
+  const BC = ('BroadcastChannel' in window) ? new BroadcastChannel('hg_control_center_v9') : null;
+  function emitLocal(type, extra = {}) {
+    if (BC) {
+      try { BC.postMessage({ type, at: Date.now(), ...extra }); } catch {}
+    }
+  }
+
+  function toast(m) {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = m;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  window.toast = toast;
+
+  function setSyncPill(state, text) {
+    const el = $('liveSyncPill');
+    if (!el) return;
+    el.className = 'sync-pill' + (state ? ' ' + state : '');
+    el.textContent = text;
+  }
+  window.setAdminSyncPill = setSyncPill;
+
+  function pushAudit(action) {
+    const list = load(AUDIT_KEY, []);
+    list.unshift({ time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), action });
+    save(AUDIT_KEY, list.slice(0, 40));
+    renderAudit();
+  }
+  window.pushAdminAudit = pushAudit;
+
+  function renderAudit() {
+    const box = $('adminAuditList');
+    if (!box) return;
+    const list = load(AUDIT_KEY, []);
+    box.innerHTML = list.length
+      ? list.map(it => `<div class="audit-item"><span>${esc(it.action)}</span><span style="color:var(--muted);flex-shrink:0">${esc(it.time)}</span></div>`).join('')
+      : '<div class="row-sub">No admin actions recorded yet.</div>';
+  }
+  window.clearAuditLog = () => {
+    try { localStorage.removeItem(AUDIT_KEY); } catch {}
+    renderAudit();
+    toast('Audit log cleared');
+  };
+
+  window.exportAdminSnapshot = () => {
+    const keys = [
+      'hg_accounts','hg_banned','hg_muted','hg_banned_channels','hg_muted_channels',
+      'hg_site_locked','hg_chat_locked','hg_pin_notice','hg_msgs','hg_dms_v9',
+      'hg_chs_v9','hg_drops_v9','hg_statuses_v9','hg_privacy_settings_v9',VERIFY_KEY
+    ];
+    const snap = { exportedAt: new Date().toISOString(), data: {} };
+    keys.forEach(k => { snap.data[k] = load(k, null); });
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hustlegram-admin-snapshot.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    pushAudit('Exported admin JSON snapshot');
+    toast('Snapshot exported');
+  };
+
+  function getVerifiedMap() {
+    const raw = load(VERIFY_KEY, {});
+    const out = {};
+    if (raw && typeof raw === 'object') {
+      for (const [k, v] of Object.entries(raw)) {
+        const h = normHandle(k);
+        const col = String(v || '').toLowerCase();
+        if (h && (col === 'blue' || col === 'red')) out[h] = col;
+      }
+    }
+    return out;
+  }
+  window.getVerifiedMap = getVerifiedMap;
+
+  function getVerifyBadgeHtml(handle) {
+    const col = getVerifiedMap()[normHandle(handle)];
+    if (col !== 'blue' && col !== 'red') return '';
+    const title = col === 'blue' ? 'Blue Verified' : 'Red Verified';
+    return `<span class="v-badge ${col}" title="${title}" aria-label="${title}">${VERIFY_SVG}</span>`;
+  }
+  window.getVerifyBadgeHtml = getVerifyBadgeHtml;
+
+  let section = 'controls';
+  let data = {};
+  const pendingTicks = new Map(); // handle -> { badge, seq }
+  let tickSeq = 0;
+
+  function readAll() {
+    return {
+      accounts: load('hg_accounts', []),
+      banned: new Set(load('hg_banned', [])),
+      muted: new Set(load('hg_muted', [])),
+      bannedChannels: new Set(load('hg_banned_channels', [])),
+      mutedChannels: new Set(load('hg_muted_channels', [])),
+      siteLocked: !!load('hg_site_locked', false),
+      chatLocked: !!load('hg_chat_locked', false),
+      pinNotice: load('hg_pin_notice', 'Welcome to HustleGram!'),
+      messages: load('hg_msgs', []),
+      dms: load('hg_dms_v9', {}),
+      channels: load('hg_chs_v9', []),
+      drops: load('hg_drops_v9', []),
+      statuses: load('hg_statuses_v9', []),
+      verified: getVerifiedMap()
+    };
+  }
+
+  function unlockAdmin() {
+    const pass = ($('adminPassInput').value || '').trim();
+    const admin = load('hg_accounts', []).find(a => normHandle(a.handle) === '@admin');
+    const expected = admin?.pass || 'Emma@123';
+    if (pass !== expected) {
+      $('adminAuthMsg').textContent = 'Invalid admin passcode.';
+      return;
+    }
+    sessionStorage.setItem('hg_admin_ok', '1');
+    $('adminAuthCard').style.display = 'none';
+    $('adminShell').style.display = 'flex';
+    refreshAll(true);
+  }
+  window.unlockAdmin = unlockAdmin;
+
+  function lockAdmin() {
+    sessionStorage.removeItem('hg_admin_ok');
+    $('adminShell').style.display = 'none';
+    $('adminAuthCard').style.display = 'flex';
+    $('adminPassInput').value = '';
+  }
+  window.lockAdmin = lockAdmin;
+
+  function setSection(sec) {
+    section = sec;
+    document.querySelectorAll('#adminNavPills .nav-pill').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+    document.querySelectorAll('.sec-panel').forEach(p => { p.style.display = (p.id === 'sec-' + sec) ? 'block' : 'none'; });
+    refreshAll(false);
+  }
+  window.setSection = setSection;
+
+  $('adminNavPills').addEventListener('click', e => {
+    const b = e.target.closest('.nav-pill');
+    if (!b) return;
+    setSection(b.dataset.sec);
+  });
+
+  function updateOpsBadges() {
+    try {
+      const dms = load('hg_dms_v9', {});
+      const dmTotal = Object.values(dms).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+      const drops = load('hg_drops_v9', []);
+      const ticks = Object.keys(getVerifiedMap()).length;
+      if ($('opsDmMsgBadge')) $('opsDmMsgBadge').textContent = `DM Msgs: ${dmTotal}`;
+      if ($('opsDropBadge')) $('opsDropBadge').textContent = `Drops: ${Array.isArray(drops) ? drops.length : 0}`;
+      if ($('opsTickBadge')) $('opsTickBadge').textContent = `Ticks: ${ticks}`;
+      if ($('opsSyncBadge')) $('opsSyncBadge').textContent = navigator.onLine ? 'Sync: Online' : 'Sync: Offline';
+    } catch {}
+  }
+
+  function refreshAll(forceRemote = false) {
+    data = readAll();
+    const dmCount = Object.keys(data.dms || {}).length;
+    $('cntUsers').textContent = String(data.accounts.length);
+    $('cntChat').textContent = String(data.messages.length);
+    $('cntDms').textContent = String(dmCount);
+    $('cntChs').textContent = String(data.channels.length);
+    $('cntStats').textContent = String(data.statuses.length);
+    $('cntBans').textContent = String(data.banned.size + data.muted.size + data.bannedChannels.size + data.mutedChannels.size);
+
+    $('statMembers').textContent = String(data.accounts.length);
+    $('statMembersSub').textContent = `${data.banned.size} banned · ${data.muted.size} muted`;
+    $('statMsgs').textContent = String(data.messages.length);
+    $('statMsgsSub').innerHTML = data.chatLocked ? '<span class="err">Locked</span>' : '<span class="ok">Open</span>';
+    $('statChs').textContent = String(data.channels.length);
+    $('statChsSub').innerHTML = data.bannedChannels.size ? `<span class="err">${data.bannedChannels.size} banned</span>` : '<span class="ok">Live</span>';
+    $('statStats').textContent = String(data.statuses.length);
+
+    $('btnSiteState').textContent = data.siteLocked ? '🔒 Site Locked' : '🔓 Open Site';
+    $('btnLockAction').textContent = data.siteLocked ? '🔓 Unlock' : '🔒 Lock';
+    $('btnChatLock').textContent = data.chatLocked ? '🔓 Unlock Chat' : '🔒 Lock Chat';
+    if (document.activeElement !== $('pinNoticeInput')) {
+      $('pinNoticeInput').value = data.pinNotice;
+    }
+
+    renderUsers();
+    renderChat();
+    renderDms();
+    renderChannels();
+    renderStatuses();
+    renderBans();
+    updateOpsBadges();
+    renderAudit();
+
+    if (forceRemote && typeof window.syncAdminFromSupabase === 'function') {
+      window.syncAdminFromSupabase();
+    }
+  }
+  window.refreshAll = refreshAll;
+
+  window.toggleSiteLock = async () => {
+    const next = !load('hg_site_locked', false);
+    save('hg_site_locked', next);
+    emitLocal('site_lock');
+    toast(next ? 'Site locked' : 'Site opened');
+    pushAudit(next ? 'Locked site' : 'Opened site');
+    refreshAll(false);
+    await window.hgAdminPushControl?.({ site_locked: next });
+  };
+
+  window.toggleChatLock = async () => {
+    const next = !load('hg_chat_locked', false);
+    save('hg_chat_locked', next);
+    emitLocal('chat_lock');
+    toast(next ? 'Chat locked' : 'Chat unlocked');
+    pushAudit(next ? 'Locked group chat' : 'Unlocked group chat');
+    refreshAll(false);
+    await window.hgAdminPushControl?.({ chat_locked: next });
+  };
+
+  window.savePinNotice = async () => {
+    const v = ($('pinNoticeInput').value || '').trim() || 'Welcome to HustleGram!';
+    save('hg_pin_notice', v);
+    emitLocal('pin_notice');
+    toast('Pinned notice updated');
+    pushAudit('Updated pinned notice');
+    refreshAll(false);
+    await window.hgAdminPushControl?.({ pinned_notice: v });
+  };
+
+  function renderUsers() {
+    const q = ($('userSearch').value || '').trim().toLowerCase().replace(/^@+/, '');
+    const verified = getVerifiedMap();
+    const list = (data.accounts || []).filter(a => {
+      if (!q) return true;
+      const h = normHandle(a.handle).replace(/^@+/, '');
+      return (a.name || '').toLowerCase().includes(q) || h.includes(q);
+    });
+    $('usersList').innerHTML = list.map(a => {
+      const h = normHandle(a.handle);
+      if (!h) return '';
+      const isBan = data.banned.has(h);
+      const isMute = data.muted.has(h);
+      const tick = verified[h] || '';
+      const isPending = pendingTicks.has(h);
+      return `<div class="row" data-handle="${esc(h)}">
+        <div class="row-main">
+          <div class="row-title">${esc(a.name || h)}${getVerifyBadgeHtml(h)} <span style="color:var(--muted);font-weight:500">${esc(h)}</span> ${tick==='blue'?'<span class="tag vblue">BLUE TICK</span>':''} ${tick==='red'?'<span class="tag vred">RED TICK</span>':''} ${isBan?'<span class="tag ban">BANNED</span>':''} ${isMute?'<span class="tag mute">MUTED</span>':''}</div>
+          <div class="row-sub">${esc(a.email || '')}</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn v-blue sm ${tick==='blue'?'active':''} ${isPending && pendingTicks.get(h).badge==='blue'?'tick-pending':''}" type="button" title="Toggle Blue Tick" onclick="setVerifyBadge('${esc(h)}','blue')">🔵</button>
+          <button class="btn v-red sm ${tick==='red'?'active':''} ${isPending && pendingTicks.get(h).badge==='red'?'tick-pending':''}" type="button" title="Toggle Red Tick" onclick="setVerifyBadge('${esc(h)}','red')">🔴</button>
+          <button class="btn lock sm" type="button" onclick="toggleMuteUser('${esc(h)}')">${isMute?'🔊':'🔇'}</button>
+          <button class="btn danger sm" type="button" onclick="toggleBanUser('${esc(h)}')">${isBan?'Unban':'🚫'}</button>
+          ${h!=='@admin'?`<button class="btn danger sm" type="button" onclick="removeUser('${esc(h)}')">🗑</button>`:''}
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No users.</div>';
+  }
+
+  // Instant, race-free verification tick setter (optimistic + broadcast + coalesced DB sync)
+  window.setVerifyBadge = async (handle, color) => {
+    const h = normHandle(handle);
+    if (!h) return;
+    const map = getVerifiedMap();
+    const nextColor = (color === null || color === '') ? null : (map[h] === color ? null : color);
+    if (nextColor === 'blue' || nextColor === 'red') map[h] = nextColor;
+    else delete map[h];
+
+    save(VERIFY_KEY, map);
+    data.verified = map;
+
+    const seq = ++tickSeq;
+    pendingTicks.set(h, { badge: nextColor, seq });
+
+    // 1) Instant UI & BroadcastChannel update (0ms lag)
+    renderUsers();
+    renderChat();
+    renderStatuses();
+    updateOpsBadges();
+    emitLocal('verify_update', { handle: h, badge: nextColor });
+
+    // 2) Instant Supabase fast broadcast + background DB persist
+    window.hgAdminBroadcastVerify?.(h, nextColor, map);
+    toast(nextColor ? `${nextColor === 'blue' ? 'Blue' : 'Red'} tick active for ${h}` : `Removed tick from ${h}`);
+    pushAudit(`${nextColor ? nextColor.toUpperCase() + ' tick' : 'Cleared tick'} on ${h}`);
+
+    const ok = await (window.hgAdminPersistVerify?.(h, nextColor, map) ?? Promise.resolve(true));
+    // Only clear pending if no newer toggle happened for this handle
+    if (pendingTicks.get(h)?.seq === seq) {
+      pendingTicks.delete(h);
+      if (!ok) {
+        setSyncPill('err', 'Tick Queued');
+      } else {
+        setSyncPill('', 'Live');
+      }
+      renderUsers();
+    }
+  };
+
+  window.quickAssignTick = (color) => {
+    const h = normHandle($('quickTickHandle')?.value || '');
+    if (!h) return toast('Enter a @handle first');
+    const map = getVerifiedMap();
+    if (color === 'blue' || color === 'red') map[h] = color;
+    else delete map[h];
+    // Force set (unlike toggle) when using quick assign
+    save(VERIFY_KEY, map);
+    data.verified = map;
+    const seq = ++tickSeq;
+    pendingTicks.set(h, { badge: color, seq });
+    renderUsers();
+    updateOpsBadges();
+    emitLocal('verify_update', { handle: h, badge: color || null });
+    window.hgAdminBroadcastVerify?.(h, color || null, map);
+    toast(color ? `${color === 'blue' ? 'Blue' : 'Red'} tick assigned to ${h}` : `Cleared tick for ${h}`);
+    pushAudit(`Quick ${color || 'clear'} tick on ${h}`);
+    window.hgAdminPersistVerify?.(h, color || null, map).finally(() => {
+      if (pendingTicks.get(h)?.seq === seq) pendingTicks.delete(h);
+      renderUsers();
+    });
+  };
+
+  window.getPendingTicks = () => pendingTicks;
+
+  window.toggleBanUser = async h => {
+    const norm = normHandle(h);
+    const s = new Set(load('hg_banned', []));
+    const isBanned = s.has(norm);
+    if (isBanned) { s.delete(norm); toast('Unbanned ' + norm); }
+    else { s.add(norm); toast('Banned ' + norm); }
+    save('hg_banned', [...s]);
+    emitLocal('ban_update');
+    pushAudit(`${isBanned ? 'Unbanned' : 'Banned'} ${norm}`);
+    refreshAll(false);
+    await window.hgAdminPushBan?.(norm, !isBanned);
+  };
+
+  window.toggleMuteUser = h => {
+    const norm = normHandle(h);
+    const s = new Set(load('hg_muted', []));
+    const isMuted = s.has(norm);
+    if (isMuted) { s.delete(norm); toast('Unmuted ' + norm); }
+    else { s.add(norm); toast('Muted ' + norm); }
+    save('hg_muted', [...s]);
+    emitLocal('mute_update');
+    pushAudit(`${isMuted ? 'Unmuted' : 'Muted'} ${norm}`);
+    refreshAll(false);
+  };
+
+  window.removeUser = async h => {
+    const norm = normHandle(h);
+    if (!norm || norm === '@admin') return;
+    save('hg_accounts', load('hg_accounts', []).filter(a => normHandle(a.handle) !== norm));
+    save('hg_msgs', load('hg_msgs', []).filter(m => normHandle(m.handle) !== norm));
+    save('hg_statuses_v9', load('hg_statuses_v9', []).filter(s => normHandle(s.handle) !== norm));
+    emitLocal('user_removed');
+    toast('Removed ' + norm);
+    pushAudit('Removed user ' + norm);
+    refreshAll(false);
+    await window.hgAdminRemoveUserRemote?.(norm);
+  };
+
+  function renderChat() {
+    $('chatList').innerHTML = (data.messages || []).slice().reverse().map(m => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(m.author||'User')}${getVerifyBadgeHtml(m.handle)} <span style="color:var(--muted);font-weight:500">${esc(m.handle||'')} · ${esc(m.time||'')}</span></div>
+          <div class="row-sub">${esc(m.text || (m.sticker?'[Sticker]':'[Media]'))}</div>
+        </div>
+        <div class="row-actions">
+          ${m.handle && normHandle(m.handle)!=='@admin'?`<button class="btn lock sm" type="button" onclick="removeUser('${esc(m.handle)}')" title="Remove user">👤✕</button>`:''}
+          <button class="btn danger sm" type="button" onclick="delChatMsg('${esc(m.id)}')" title="Delete message">🗑</button>
+        </div>
+      </div>`).join('') || '<div class="row-sub">No chat messages.</div>';
+  }
+  window.delChatMsg = async id => {
+    save('hg_msgs', load('hg_msgs', []).filter(m => m.id !== id));
+    emitLocal('chat_update'); toast('Message deleted'); refreshAll(false);
+    await window.hgAdminDeleteRow?.('messages', id, 'del_msg');
+  };
+  window.clearChat = async () => {
+    save('hg_msgs', []); emitLocal('chat_update'); toast('Chat cleared'); refreshAll(false);
+    await window.hgAdminClearTable?.('messages', 'clear_chat');
+  };
+
+  function renderDms() {
+    const peers = Object.keys(data.dms || {});
+    $('dmList').innerHTML = peers.map(peer => {
+      const list = data.dms[peer] || [];
+      const last = list[list.length - 1];
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(peer)} <span style="color:var(--muted);font-weight:500">(${list.length} msgs)</span></div>
+          <div class="row-sub">${esc(last?.text || (last?.sticker?'[Sticker]':'Empty thread'))}</div>
+        </div>
+        <div class="row-actions">
+          ${list.length?`<button class="btn lock sm" type="button" onclick="delLastDmMsg('${esc(peer)}')" title="Delete last message">✉✕</button>`:''}
+          <button class="btn danger sm" type="button" onclick="delDmThread('${esc(peer)}')" title="Delete chat">🗑</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No DM threads.</div>';
+  }
+  window.delLastDmMsg = peer => {
+    const dms = load('hg_dms_v9', {});
+    if (Array.isArray(dms[peer]) && dms[peer].length) dms[peer].pop();
+    save('hg_dms_v9', dms); emitLocal('dm_update'); toast('DM message deleted'); refreshAll(false);
+  };
+  window.delDmThread = async peer => {
+    const dms = load('hg_dms_v9', {});
+    delete dms[peer];
+    save('hg_dms_v9', dms); emitLocal('dm_update'); toast('DM chat deleted'); refreshAll(false);
+    await window.hgAdminDeleteDmThread?.(peer);
+  };
+  window.clearAllDms = async () => {
+    save('hg_dms_v9', {}); emitLocal('dm_update'); toast('All DMs cleared'); refreshAll(false);
+    await window.hgAdminClearTable?.('direct_messages', 'clear_dms');
+  };
+
+  function renderChannels() {
+    $('channelList').innerHTML = (data.channels || []).map(c => {
+      const isBan = data.bannedChannels.has(c.id);
+      const isMute = data.mutedChannels.has(c.id);
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(c.name)} <span style="color:var(--muted);font-weight:500">@${esc(c.handle)}</span> ${isBan?'<span class="tag ban">BANNED</span>':''} ${isMute?'<span class="tag mute">MUTED</span>':''}</div>
+          <div class="row-sub">Owner: ${esc(c.owner||'@admin')} · ${c.subscribers||0} subs</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn lock sm" type="button" onclick="toggleMuteCh('${esc(c.id)}')">${isMute?'🔊':'🔇'}</button>
+          <button class="btn danger sm" type="button" onclick="toggleBanCh('${esc(c.id)}')">${isBan?'Unban':'🚫'}</button>
+          <button class="btn danger sm" type="button" onclick="delCh('${esc(c.id)}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No channels.</div>';
+
+    $('dropList').innerHTML = (data.drops || []).slice().reverse().map(d => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(d.banner||'Drop')} <span style="color:var(--muted);font-weight:500">${esc(d.time||'')}</span></div>
+          <div class="row-sub">${esc(d.body || '[Media]')}</div>
+        </div>
+        <button class="btn danger sm" type="button" onclick="delDrop('${esc(d.id)}')">🗑</button>
+      </div>`).join('') || '<div class="row-sub">No channel messages.</div>';
+  }
+  window.toggleBanCh = id => {
+    const s = new Set(load('hg_banned_channels', []));
+    if (s.has(id)) { s.delete(id); toast('Channel unbanned'); } else { s.add(id); toast('Channel banned'); }
+    save('hg_banned_channels', [...s]); emitLocal('channel_ban'); refreshAll(false);
+  };
+  window.toggleMuteCh = id => {
+    const s = new Set(load('hg_muted_channels', []));
+    if (s.has(id)) { s.delete(id); toast('Channel unmuted'); } else { s.add(id); toast('Channel muted'); }
+    save('hg_muted_channels', [...s]); emitLocal('channel_mute'); refreshAll(false);
+  };
+  window.delCh = async id => {
+    save('hg_chs_v9', load('hg_chs_v9', []).filter(c => c.id !== id));
+    save('hg_drops_v9', load('hg_drops_v9', []).filter(d => d.channel_id !== id));
+    emitLocal('channels_update'); toast('Channel deleted'); refreshAll(false);
+    await window.hgAdminDeleteChannel?.(id);
+  };
+  window.delDrop = async id => {
+    save('hg_drops_v9', load('hg_drops_v9', []).filter(d => d.id !== id));
+    emitLocal('drops_update'); toast('Channel message deleted'); refreshAll(false);
+    await window.hgAdminDeleteRow?.('channel_drops', id, 'del_drop');
+  };
+
+  function renderStatuses() {
+    $('statusList').innerHTML = (data.statuses || []).map(s => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(s.name)}${getVerifyBadgeHtml(s.handle)} <span style="color:var(--muted);font-weight:500">${esc(s.handle)} · ${esc(s.time||'')}</span></div>
+          <div class="row-sub">${esc((s.type||'text').toUpperCase())} ${s.sticker?'· '+s.sticker:''} ${s.caption?'· '+s.caption:''}</div>
+        </div>
+        <button class="btn danger sm" type="button" onclick="delStatus('${esc(s.id)}')">🗑</button>
+      </div>`).join('') || '<div class="row-sub">No active statuses.</div>';
+  }
+  window.delStatus = async id => {
+    save('hg_statuses_v9', load('hg_statuses_v9', []).filter(s => s.id !== id));
+    emitLocal('status_update'); toast('Status deleted'); refreshAll(false);
+    await window.hgAdminDeleteRow?.('statuses', id, 'del_status');
+  };
+  window.clearStatuses = async () => {
+    save('hg_statuses_v9', []); emitLocal('status_update'); toast('Statuses cleared'); refreshAll(false);
+    await window.hgAdminClearTable?.('statuses', 'clear_statuses');
+  };
+
+  function renderBans() {
+    const items = [
+      ...[...data.banned].map(h => ({ kind:'User Ban', target:h, un:()=>toggleBanUser(h) })),
+      ...[...data.muted].map(h => ({ kind:'User Mute', target:h, un:()=>toggleMuteUser(h) })),
+      ...[...data.bannedChannels].map(id => ({ kind:'Channel Ban', target:id, un:()=>toggleBanCh(id) })),
+      ...[...data.mutedChannels].map(id => ({ kind:'Channel Mute', target:id, un:()=>toggleMuteCh(id) }))
+    ];
+    $('bansList').innerHTML = items.map((it, i) => `
+      <div class="row">
+        <div class="row-main"><div class="row-title">${esc(it.target)}</div><div class="row-sub">${esc(it.kind)}</div></div>
+        <button class="btn ok sm" type="button" onclick="unbanIdx(${i})">Lift</button>
+      </div>`).join('') || '<div class="row-sub">No active bans or mutes.</div>';
+    window._banItems = items;
+  }
+  window.unbanIdx = i => { const it = (window._banItems || [])[i]; if (it) it.un(); };
+  window.banTarget = async () => {
+    const raw = ($('targetHandleInput').value || '').trim().toLowerCase();
+    if (!raw) return;
+    if (raw.startsWith('channel:')) {
+      const id = raw.replace('channel:', '').trim();
+      const s = new Set(load('hg_banned_channels', [])); s.add(id); save('hg_banned_channels', [...s]);
+    } else {
+      const h = normHandle(raw);
+      const s = new Set(load('hg_banned', [])); s.add(h); save('hg_banned', [...s]);
+      await window.hgAdminPushBan?.(h, true);
+    }
+    $('targetHandleInput').value = ''; emitLocal('ban_update'); toast('Banned'); refreshAll(false);
+  };
+  window.muteTarget = () => {
+    const raw = ($('targetHandleInput').value || '').trim().toLowerCase();
+    if (!raw) return;
+    if (raw.startsWith('channel:')) {
+      const id = raw.replace('channel:', '').trim();
+      const s = new Set(load('hg_muted_channels', [])); s.add(id); save('hg_muted_channels', [...s]);
+    } else {
+      const h = normHandle(raw);
+      const s = new Set(load('hg_muted', [])); s.add(h); save('hg_muted', [...s]);
+    }
+    $('targetHandleInput').value = ''; emitLocal('mute_update'); toast('Muted'); refreshAll(false);
+  };
+
+  if (BC) BC.onmessage = () => refreshAll(false);
+  window.addEventListener('storage', () => refreshAll(false));
+  if (sessionStorage.getItem('hg_admin_ok') === '1') {
+    $('adminAuthCard').style.display = 'none';
+    $('adminShell').style.display = 'flex';
+    refreshAll(true);
+  }
+})();
+</script>
+
+<!-- SUPABASE ADMIN BRIDGE (MATCHED TO index_3.html) -->
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const SUPABASE_URL = "https://ifvctospqpqkykgebfca.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_NCQ2_qCG298XNb3SYYWACQ_hjkKvby0";
+  const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  window.HGSupabaseAdmin = sb;
+
+  const VERIFY_KEY = "hg_verified_users_v1";
+  const norm = h => {
+    const s = String(h || "").trim().toLowerCase().replace(/^@+/, "");
+    return s ? "@" + s : "";
+  };
+
+  const fastBus = sb.channel("hg-fast-bus", { config: { broadcast: { ack: false } } });
+  fastBus.subscribe();
+  function sendFast(event, payload = {}) {
+    try { fastBus.send({ type: "broadcast", event, payload }); } catch (e) { console.warn("[HG Admin bus]", e); }
+  }
+
+  window.hgAdminBroadcastVerify = (handle, badge, map) => {
+    sendFast("verify_update", { handle: norm(handle), badge: badge || null, verified_users: map });
+  };
+
+  // Coalesced remote persistence so rapid Blue/Red tick toggles never overwrite each other
+  const queuedVerifyHandles = new Set();
+  let verifyFlushTimer = null;
+  let verifyFlushPromise = null;
+
+  async function flushVerifyQueue() {
+    if (verifyFlushPromise) return verifyFlushPromise;
+    verifyFlushPromise = (async () => {
+      try {
+        while (queuedVerifyHandles.size > 0) {
+          const batch = [...queuedVerifyHandles];
+          queuedVerifyHandles.clear();
+          const map = JSON.parse(localStorage.getItem(VERIFY_KEY) || "{}");
+          window.setAdminSyncPill?.("syncing", "Syncing…");
+
+          // 1) Update site_controls.verified_users (with graceful fallback if column absent)
+          const ctrlRes = await sb.from("site_controls").upsert({
+            id: 1,
+            verified_users: map,
+            updated_at: new Date().toISOString()
+          });
+          if (ctrlRes.error && /column|schema cache/i.test(ctrlRes.error.message || "")) {
+            await sb.from("site_controls").upsert({ id: 1, updated_at: new Date().toISOString() });
+          }
+
+          // 2) Update each touched profile row
+          for (const h of batch) {
+            const badge = map[h] || null;
+            const profRes = await sb.from("profiles").update({
+              verified_badge: badge,
+              verified: Boolean(badge)
+            }).eq("handle", h);
+            if (profRes.error && /column|schema cache/i.test(profRes.error.message || "")) {
+              await sb.from("profiles").update({ verified: Boolean(badge) }).eq("handle", h);
+            }
+          }
+          window.setAdminSyncPill?.("", "Live");
+        }
+        return true;
+      } catch (e) {
+        console.warn("[HG Admin] verify persist error:", e);
+        window.setAdminSyncPill?.("err", "Retry");
+        return false;
+      } finally {
+        verifyFlushPromise = null;
+      }
+    })();
+    return verifyFlushPromise;
+  }
+
+  window.hgAdminPersistVerify = (handle) => {
+    queuedVerifyHandles.add(norm(handle));
+    clearTimeout(verifyFlushTimer);
+    return new Promise(resolve => {
+      verifyFlushTimer = setTimeout(async () => {
+        const ok = await flushVerifyQueue();
+        resolve(ok);
+      }, 60);
+    });
+  };
+
+  window.hgAdminPushControl = async (patch) => {
+    try {
+      sendFast("control", patch);
+      await sb.from("site_controls").upsert({ id: 1, ...patch, updated_at: new Date().toISOString() });
+    } catch (e) { console.warn("[HG Admin] control push:", e); }
+  };
+
+  window.hgAdminPushBan = async (handle, banned) => {
+    const h = norm(handle);
+    sendFast("ban_update", { handle: h, banned });
+    try { await sb.from("profiles").update({ banned }).eq("handle", h); } catch {}
+  };
+
+  window.hgAdminRemoveUserRemote = async (handle) => {
+    const h = norm(handle);
+    sendFast("sync_now", {});
+    try {
+      await sb.from("messages").delete().eq("handle", h);
+      await sb.from("statuses").delete().eq("handle", h);
+      await sb.from("profiles").delete().eq("handle", h);
+    } catch {}
+  };
+
+  window.hgAdminDeleteRow = async (table, id, busEvent) => {
+    sendFast(busEvent, { id });
+    try { await sb.from(table).delete().eq("id", id); } catch {}
+  };
+
+  window.hgAdminClearTable = async (table, busEvent) => {
+    sendFast(busEvent, {});
+    try { await sb.from(table).delete().neq("id", "00000000-0000-0000-0000-000000000000"); } catch {}
+  };
+
+  window.hgAdminDeleteDmThread = async (peer) => {
+    sendFast("sync_now", {});
+    try { await sb.from("direct_messages").delete().eq("thread_key", peer); } catch {}
+  };
+
+  window.hgAdminDeleteChannel = async (id) => {
+    sendFast("del_ch", { id });
+    try {
+      await sb.from("channel_drops").delete().eq("channel_id", id);
+      await sb.from("channels").delete().eq("id", id);
+    } catch {}
+  };
+
+  let syncInFlight = false;
+  async function syncAdminFromSupabase() {
+    if (syncInFlight) return;
+    syncInFlight = true;
+    try {
+      const [ctrlRes, msgRes, dmRes, chRes, dropRes, statRes, profRes] = await Promise.all([
+        sb.from("site_controls").select("*").eq("id", 1).maybeSingle(),
+        sb.from("messages").select("*").order("created_at", { ascending: true }).limit(200),
+        sb.from("direct_messages").select("*").order("created_at", { ascending: true }).limit(300),
+        sb.from("channels").select("*").order("created_at", { ascending: false }),
+        sb.from("channel_drops").select("*").order("created_at", { ascending: true }).limit(300),
+        sb.from("statuses").select("*").order("created_at", { ascending: false }),
+        sb.from("profiles").select("*").limit(300)
+      ]);
+
+      if (ctrlRes.data) {
+        localStorage.setItem("hg_site_locked", JSON.stringify(!!ctrlRes.data.site_locked));
+        localStorage.setItem("hg_chat_locked", JSON.stringify(!!ctrlRes.data.chat_locked));
+        if (ctrlRes.data.pinned_notice) {
+          localStorage.setItem("hg_pin_notice", JSON.stringify(ctrlRes.data.pinned_notice));
+        }
+      }
+
+      const pendingMap = window.getPendingTicks?.() || new Map();
+      const verifiedMap = JSON.parse(localStorage.getItem(VERIFY_KEY) || "{}");
+      if (ctrlRes.data?.verified_users && typeof ctrlRes.data.verified_users === "object") {
+        for (const [k, v] of Object.entries(ctrlRes.data.verified_users)) {
+          const h = norm(k);
+          const col = String(v || "").toLowerCase();
+          if (!h || pendingMap.has(h) || queuedVerifyHandles.has(h)) continue;
+          if (col === "blue" || col === "red") verifiedMap[h] = col;
+        }
+      }
+
+      if (Array.isArray(profRes.data)) {
+        const banned = [];
+        const accounts = profRes.data.map(p => {
+          const h = norm(p.handle);
+          if (p.banned) banned.push(h);
+          if (!pendingMap.has(h) && !queuedVerifyHandles.has(h)) {
+            const v = String(p.verified_badge || p.verification || p.badge_color || "").toLowerCase();
+            if (v === "blue" || v === "red") verifiedMap[h] = v;
+            else if (p.verified === false && ctrlRes.data?.verified_users?.[h] !== "blue" && ctrlRes.data?.verified_users?.[h] !== "red") {
+              delete verifiedMap[h];
+            }
+          }
+          return {
+            handle: h,
+            name: p.name || p.handle,
+            email: p.email || "",
+            phone: p.phone || "",
+            bio: p.bio || "",
+            avatar: p.avatar_url || ""
+          };
+        });
+        localStorage.setItem("hg_accounts", JSON.stringify(accounts));
+        localStorage.setItem("hg_banned", JSON.stringify(banned));
+      }
+
+      // Re-apply any in-flight optimistic ticks so remote poll never clobbers an instant click
+      for (const [h, pend] of pendingMap.entries()) {
+        if (pend.badge === "blue" || pend.badge === "red") verifiedMap[h] = pend.badge;
+        else delete verifiedMap[h];
+      }
+      localStorage.setItem(VERIFY_KEY, JSON.stringify(verifiedMap));
+
+      if (Array.isArray(msgRes.data)) {
+        localStorage.setItem("hg_msgs", JSON.stringify(msgRes.data.map(m => ({
+          id: m.id, author: m.author || "Member", handle: m.handle || "@member",
+          avatar: m.avatar_url || "",
+          time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
+          text: m.text || (m.audio_url ? "Voice note" : ""), sticker: m.sticker || null,
+          image: m.image_url || "", pinned: !!m.pinned
+        }))));
+      }
+
+      if (Array.isArray(dmRes.data)) {
+        const grouped = {};
+        for (const r of dmRes.data) {
+          const key = r.thread_key || [norm(r.sender_handle), norm(r.recipient_handle)].sort().join("__");
+          (grouped[key] ||= []).push({
+            id: r.id, from: r.sender_handle, to: r.recipient_handle, text: r.text || "",
+            time: r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+          });
+        }
+        localStorage.setItem("hg_dms_v9", JSON.stringify(grouped));
+      }
+
+      if (Array.isArray(chRes.data)) {
+        localStorage.setItem("hg_chs_v9", JSON.stringify(chRes.data.map(c => ({
+          id: c.id, name: c.name, handle: c.handle, owner: c.owner_handle,
+          desc: c.description || "", subscribers: Number(c.subscribers || 1)
+        }))));
+      }
+
+      if (Array.isArray(dropRes.data)) {
+        localStorage.setItem("hg_drops_v9", JSON.stringify(dropRes.data.map(d => ({
+          id: d.id, channel_id: d.channel_id, author: d.author_handle,
+          banner: d.banner || "Broadcast", body: d.body || "", media: d.media_url || "",
+          pinned: !!d.pinned,
+          time: d.created_at ? new Date(d.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }))));
+      }
+
+      if (Array.isArray(statRes.data)) {
+        localStorage.setItem("hg_statuses_v9", JSON.stringify(statRes.data.map(s => ({
+          id: s.id, name: s.name, handle: s.handle, type: s.type || "text",
+          src: s.src_url || "", sticker: s.sticker || "", caption: s.caption || "",
+          time: s.created_at ? new Date(s.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }))));
+      }
+
+      window.refreshAll?.(false);
+      window.setAdminSyncPill?.("", "Live");
+    } catch (e) {
+      console.warn("[HG Admin] sync error:", e);
+      window.setAdminSyncPill?.("err", "Offline");
+    } finally {
+      syncInFlight = false;
+    }
+  }
+  window.syncAdminFromSupabase = syncAdminFromSupabase;
+
+  sb.channel("hg-admin-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "site_controls" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "channels" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "channel_drops" }, syncAdminFromSupabase)
+    .on("postgres_changes", { event: "*", schema: "public", table: "statuses" }, syncAdminFromSupabase)
+    .subscribe();
+
+  syncAdminFromSupabase();
+  setInterval(() => {
+    if (sessionStorage.getItem("hg_admin_ok") === "1" && document.visibilityState === "visible" && !verifyFlushPromise) {
+      syncAdminFromSupabase();
+    }
+  }, 8000);
+</script>
+</body>
+</html>

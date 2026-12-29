@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#6d28d9" />
+<title>HustleGram-X</title>
+<style>
+  :root{
+    --bg:#120c1d;--panel:#1c1330;--panel-2:#261942;--panel-3:#322157;
+    --line:rgba(196,181,253,.18);--fg:#f5f3ff;--muted:#b8a9d9;
+    --accent:#7c3aed;--accent-2:#6d28d9;--ok:#34d399;--err:#f43f5e;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100dvh;
+    background:radial-gradient(circle at top,#28164d,var(--bg) 58%);
+    color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  button,input,textarea{font-family:inherit}
+  .shell{max-width:600px;margin:0 auto;padding:calc(12px + var(--sat)) 12px calc(88px + var(--sab));display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+  .top{display:flex;align-items:center;gap:10px}
+  .logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d28d9);display:grid;place-items:center;font-weight:900;color:#fff;flex:0 0 auto}
+  .title{font-weight:800;font-size:16px}
+  .sub{font-size:12px;color:var(--muted)}
+  .pill{margin-left:auto;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.35)}
+  .pill.warn{background:rgba(244,63,94,.18);color:#fda4af;border-color:rgba(244,63,94,.45)}
+  .btn{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:8px 12px;font-weight:700;font-size:12.5px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn.primary{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent;color:#fff}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.active{background:linear-gradient(135deg,#7c3aed,#6d28d9);border-color:transparent}
+  .notice{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;color:#e9d5ff}
+  .feed{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto}
+  .msg{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+  .msg-head{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .msg-author{font-weight:800;color:var(--fg)}
+  .msg-body{margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .composer{display:flex;gap:8px}
+  .composer input{flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:10px 12px;outline:none}
+  .lock-banner{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fecdd3;border-radius:16px;padding:18px;text-align:center;display:none}
+  .lock-banner.show{display:block}
+  .v-badge{display:inline-flex;align-items:center;vertical-align:middle;margin-left:2px}
+  .v-badge svg{width:15px;height:15px;display:block}
+  .v-badge.blue{color:#38bdf8;filter:drop-shadow(0 0 6px rgba(56,189,248,.45))}
+  .v-badge.red{color:#ef4444;filter:drop-shadow(0 0 6px rgba(239,68,68,.45))}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid rgba(196,181,253,.12)}
+  .row:last-child{border-bottom:0}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-3);border:1px solid #a855f7;color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:12.5px;display:none;z-index:200}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="card">
+    <div class="top">
+      <div class="logo">HG</div>
+      <div>
+        <div class="title">HustleGram-X</div>
+        <div class="sub" id="meLine">Signed in as <span id="meHandle">@member</span></div>
+      </div>
+      <span class="pill" id="liveBadge">Listening</span>
+      <a class="btn" href="admin.html">⚙ Admin</a>
+    </div>
+    <div class="notice" id="pinNotice">Welcome to HustleGram!</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <input id="handleInput" placeholder="@yourhandle" style="flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:7px 10px" />
+      <input id="nameInput" placeholder="Display name" style="flex:1;min-width:140px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:7px 10px" />
+      <button class="btn primary" type="button" onclick="saveProfile()">Save</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" type="button" data-tab="chat">💬 Chat</button>
+      <button class="tab" type="button" data-tab="dms">✉️ DMs</button>
+      <button class="tab" type="button" data-tab="channels">📡 Channels</button>
+      <button class="tab" type="button" data-tab="statuses">🟢 Status</button>
+    </div>
+  </header>
+
+  <div class="lock-banner" id="siteLockBanner">
+    <strong>🔒 Site Locked by Admin</strong>
+    <div class="sub" style="margin-top:6px">Live updates are still listening. Posting is temporarily paused.</div>
+  </div>
+
+  <section class="card" id="panel-chat">
+    <div class="feed" id="chatFeed"></div>
+    <div class="composer">
+      <input id="chatInput" placeholder="Message group chat..." onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="btn primary" type="button" id="sendChatBtn" onclick="sendChat()">Send</button>
+    </div>
+  </section>
+
+  <section class="card" id="panel-dms" style="display:none">
+    <div style="display:flex;gap:8px">
+      <input id="dmPeerInput" placeholder="Recipient @handle" style="flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px" />
+      <input id="dmTextInput" placeholder="Direct message..." style="flex:2;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 10px" onkeydown="if(event.key==='Enter')sendDm()" />
+      <button class="btn primary" type="button" onclick="sendDm()">Send</button>
+    </div>
+    <div class="feed" id="dmFeed"></div>
+  </section>
+
+  <section class="card" id="panel-channels" style="display:none">
+    <div class="feed" id="channelFeed"></div>
+  </section>
+
+  <section class="card" id="panel-statuses" style="display:none">
+    <div class="composer">
+      <input id="statusInput" placeholder="Post a status update..." onkeydown="if(event.key==='Enter')postStatus()" />
+      <button class="btn primary" type="button" onclick="postStatus()">Post</button>
+    </div>
+    <div class="feed" id="statusFeed"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch { return f; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const norm = h => {
+    const s = String(h || '').trim().toLowerCase().replace(/^@+/, '');
+    return s ? '@' + s : '';
+  };
+
+  const VERIFY_KEY = 'hg_verified_users_v1';
+  const VERIFY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.5 12l-2.3-2.6.3-3.5-3.4-.8-1.8-3L12 3.5 8.8 2.1l-1.8 3-3.4.8.3 3.5L1.5 12l2.3 2.6-.3 3.5 3.4.8 1.8 3L12 20.5l3.2 1.4 1.8-3 3.4-.8-.3-3.5L22.5 12zm-11.9 3.6L7.4 12.4l1.4-1.4 1.8 1.8 4.6-4.6 1.4 1.4-6 6z"/></svg>';
+  const BC = ('BroadcastChannel' in window) ? new BroadcastChannel('hg_control_center_v9') : null;
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function me() {
+    const h = norm(localStorage.getItem('hg_me_handle') || '@member') || '@member';
+    const name = localStorage.getItem('hg_me_name') || h.slice(1);
+    return { handle: h, name };
+  }
+
+  function badgeHtml(handle) {
+    const map = load(VERIFY_KEY, {});
+    const col = String(map[norm(handle)] || '').toLowerCase();
+    if (col !== 'blue' && col !== 'red') return '';
+    return `<span class="v-badge ${col}" title="${col} verified">${VERIFY_SVG}</span>`;
+  }
+
+  function renderAll() {
+    const current = me();
+    $('meHandle').innerHTML = `${esc(current.name)} ${badgeHtml(current.handle)} <span class="sub">${esc(current.handle)}</span>`;
+    if (document.activeElement !== $('handleInput')) $('handleInput').value = current.handle;
+    if (document.activeElement !== $('nameInput')) $('nameInput').value = current.name;
+
+    const siteLocked = !!load('hg_site_locked', false);
+    const chatLocked = !!load('hg_chat_locked', false);
+    const banned = new Set(load('hg_banned', []));
+    const isAdmin = current.handle === '@admin';
+
+    $('siteLockBanner').classList.toggle('show', siteLocked && !isAdmin);
+    $('pinNotice').textContent = load('hg_pin_notice', 'Welcome to HustleGram!');
+    $('sendChatBtn').disabled = (siteLocked || chatLocked || banned.has(current.handle)) && !isAdmin;
+    $('chatInput').placeholder = chatLocked && !isAdmin ? 'Group chat is locked by admin...' : 'Message group chat...';
+
+    const msgs = load('hg_msgs', []);
+    $('chatFeed').innerHTML = msgs.map(m => `
+      <div class="msg">
+        <div class="msg-head">
+          <span class="msg-author">${esc(m.author || 'Member')}</span>
+          ${badgeHtml(m.handle)}
+          <span>${esc(m.handle || '')}</span>
+          <span style="margin-left:auto">${esc(m.time || '')}</span>
+        </div>
+        <div class="msg-body">${esc(m.text || '')}</div>
+      </div>`).join('') || '<div class="sub">No messages yet.</div>';
+
+    const dms = load('hg_dms_v9', {});
+    const dmRows = [];
+    for (const [peer, list] of Object.entries(dms)) {
+      for (const m of (list || [])) dmRows.push({ peer, ...m });
+    }
+    $('dmFeed').innerHTML = dmRows.slice(-40).map(m => `
+      <div class="msg">
+        <div class="msg-head">
+          <span class="msg-author">${esc(m.from || '')}</span>
+          ${badgeHtml(m.from)}
+          <span>→ ${esc(m.to || m.peer || '')}</span>
+          <span style="margin-left:auto">${esc(m.time || '')}</span>
+        </div>
+        <div class="msg-body">${esc(m.text || '')}</div>
+      </div>`).join('') || '<div class="sub">No DMs yet.</div>';
+
+    const chs = load('hg_chs_v9', []);
+    $('channelFeed').innerHTML = chs.map(c => `
+      <div class="row">
+        <div>
+          <div style="font-weight:800">${esc(c.name)} <span class="sub">@${esc(c.handle)}</span></div>
+          <div class="sub">${esc(c.desc || 'Channel')}</div>
+        </div>
+        <span class="sub">${Number(c.subscribers || 1)} subs</span>
+      </div>`).join('') || '<div class="sub">No channels yet.</div>';
+
+    const stats = load('hg_statuses_v9', []);
+    $('statusFeed').innerHTML = stats.map(s => `
+      <div class="msg">
+        <div class="msg-head">
+          <span class="msg-author">${esc(s.name || s.handle)}</span>
+          ${badgeHtml(s.handle)}
+          <span>${esc(s.handle || '')}</span>
+          <span style="margin-left:auto">${esc(s.time || '')}</span>
+        </div>
+        <div class="msg-body">${esc(s.caption || '')}</div>
+      </div>`).join('') || '<div class="sub">No statuses yet.</div>';
+  }
+  window.renderApp = renderAll;
+
+  window.saveProfile = () => {
+    const h = norm($('handleInput').value) || '@member';
+    const name = ($('nameInput').value || '').trim() || h.slice(1);
+    localStorage.setItem('hg_me_handle', h);
+    localStorage.setItem('hg_me_name', name);
+    window.hgSyncProfile?.(h, name);
+    renderAll();
+    toast('Profile saved');
+  };
+
+  window.sendChat = () => {
+    const text = ($('chatInput').value || '').trim();
+    if (!text) return;
+    const current = me();
+    const msg = {
+      id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      author: current.name,
+      handle: current.handle,
+      text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    const msgs = load('hg_msgs', []);
+    msgs.push(msg);
+    save('hg_msgs', msgs.slice(-200));
+    $('chatInput').value = '';
+    renderAll();
+    BC?.postMessage({ type: 'chat_update' });
+    window.hgPushMessage?.(msg);
+  };
+
+  window.sendDm = () => {
+    const peer = norm($('dmPeerInput').value);
+    const text = ($('dmTextInput').value || '').trim();
+    if (!peer || !text) return;
+    const current = me();
+    const key = [current.handle, peer].sort().join('__');
+    const dms = load('hg_dms_v9', {});
+    const item = {
+      id: 'dm_' + Date.now(),
+      from: current.handle,
+      to: peer,
+      text,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    (dms[key] ||= []).push(item);
+    save('hg_dms_v9', dms);
+    $('dmTextInput').value = '';
+    renderAll();
+    BC?.postMessage({ type: 'dm_update' });
+    window.hgPushDm?.(key, item);
+  };
+
+  window.postStatus = () => {
+    const caption = ($('statusInput').value || '').trim();
+    if (!caption) return;
+    const current = me();
+    const item = {
+      id: 's_' + Date.now(),
+      name: current.name,
+      handle: current.handle,
+      type: 'text',
+      caption,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    };
+    const stats = load('hg_statuses_v9', []);
+    stats.unshift(item);
+    save('hg_statuses_v9', stats.slice(0, 100));
+    $('statusInput').value = '';
+    renderAll();
+    BC?.postMessage({ type: 'status_update' });
+    window.hgPushStatus?.(item);
+  };
+
+  $('tabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab');
+    if (!b) return;
+    const tab = b.dataset.tab;
+    document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('active', x === b));
+    ['chat', 'dms', 'channels', 'statuses'].forEach(k => {
+      $('panel-' + k).style.display = (k === tab) ? 'flex' : 'none';
+    });
+  });
+
+  if (BC) BC.onmessage = () => renderAll();
+  window.addEventListener('storage', () => renderAll());
+  renderAll();
+})();
+</script>
+
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const SUPABASE_URL = "https://ifvctospqpqkykgebfca.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_NCQ2_qCG298XNb3SYYWACQ_hjkKvby0";
+  const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const VERIFY_KEY = "hg_verified_users_v1";
+  const norm = h => {
+    const s = String(h || "").trim().toLowerCase().replace(/^@+/, "");
+    return s ? "@" + s : "";
+  };
+
+  const fastBus = sb.channel("hg-fast-bus", { config: { broadcast: { ack: false } } });
+  fastBus
+    .on("broadcast", { event: "verify_update" }, ({ payload }) => {
+      const map = JSON.parse(localStorage.getItem(VERIFY_KEY) || "{}");
+      if (payload?.verified_users && typeof payload.verified_users === "object") {
+        Object.assign(map, payload.verified_users);
+      }
+      if (payload?.handle) {
+        const h = norm(payload.handle);
+        if (payload.badge === "blue" || payload.badge === "red") map[h] = payload.badge;
+        else delete map[h];
+      }
+      localStorage.setItem(VERIFY_KEY, JSON.stringify(map));
+      window.renderApp?.();
+    })
+    .on("broadcast", { event: "control" }, ({ payload }) => {
+      if (!payload) return;
+      if ("site_locked" in payload) localStorage.setItem("hg_site_locked", JSON.stringify(!!payload.site_locked));
+      if ("chat_locked" in payload) localStorage.setItem("hg_chat_locked", JSON.stringify(!!payload.chat_locked));
+      if ("pinned_notice" in payload) localStorage.setItem("hg_pin_notice", JSON.stringify(payload.pinned_notice));
+      window.renderApp?.();
+    })
+    .on("broadcast", { event: "ban_update" }, ({ payload }) => {
+      const h = norm(payload?.handle);
+      if (!h) return;
+      const set = new Set(JSON.parse(localStorage.getItem("hg_banned") || "[]"));
+      if (payload.banned) set.add(h); else set.delete(h);
+      localStorage.setItem("hg_banned", JSON.stringify([...set]));
+      window.renderApp?.();
+    })
+    .on("broadcast", { event: "clear_chat" }, () => { localStorage.setItem("hg_msgs", "[]"); window.renderApp?.(); })
+    .on("broadcast", { event: "clear_dms" }, () => { localStorage.setItem("hg_dms_v9", "{}"); window.renderApp?.(); })
+    .on("broadcast", { event: "clear_statuses" }, () => { localStorage.setItem("hg_statuses_v9", "[]"); window.renderApp?.(); })
+    .on("broadcast", { event: "sync_now" }, () => pullAll())
+    .subscribe();
+
+  window.hgSyncProfile = async (handle, name) => {
+    try { await sb.from("profiles").upsert({ handle: norm(handle), name, updated_at: new Date().toISOString() }, { onConflict: "handle" }); } catch {}
+  };
+  window.hgPushMessage = async (m) => {
+    try { await sb.from("messages").insert({ id: m.id, author: m.author, handle: m.handle, text: m.text }); } catch {}
+  };
+  window.hgPushDm = async (key, item) => {
+    try { await sb.from("direct_messages").insert({ id: item.id, thread_key: key, sender_handle: item.from, recipient_handle: item.to, text: item.text }); } catch {}
+  };
+  window.hgPushStatus = async (s) => {
+    try { await sb.from("statuses").insert({ id: s.id, name: s.name, handle: s.handle, type: s.type, caption: s.caption }); } catch {}
+  };
+
+  async function pullAll() {
+    try {
+      const [ctrl, msgs, dms, chs, stats, profs] = await Promise.all([
+        sb.from("site_controls").select("*").eq("id", 1).maybeSingle(),
+        sb.from("messages").select("*").order("created_at", { ascending: true }).limit(200),
+        sb.from("direct_messages").select("*").order("created_at", { ascending: true }).limit(300),
+        sb.from("channels").select("*").order("created_at", { ascending: false }),
+        sb.from("statuses").select("*").order("created_at", { ascending: false }),
+        sb.from("profiles").select("*").limit(300)
+      ]);
+
+      const badgeEl = document.getElementById("liveBadge");
+      if (badgeEl) { badgeEl.textContent = "Listening"; badgeEl.classList.remove("warn"); }
+
+      if (ctrl.data) {
+        localStorage.setItem("hg_site_locked", JSON.stringify(!!ctrl.data.site_locked));
+        localStorage.setItem("hg_chat_locked", JSON.stringify(!!ctrl.data.chat_locked));
+        if (ctrl.data.pinned_notice) localStorage.setItem("hg_pin_notice", JSON.stringify(ctrl.data.pinned_notice));
+      }
+
+      const vMap = JSON.parse(localStorage.getItem(VERIFY_KEY) || "{}");
+      if (ctrl.data?.verified_users && typeof ctrl.data.verified_users === "object") {
+        for (const [k, v] of Object.entries(ctrl.data.verified_users)) {
+          const h = norm(k);
+          if (v === "blue" || v === "red") vMap[h] = v;
+        }
+      }
+      if (Array.isArray(profs.data)) {
+        const banned = [];
+        for (const p of profs.data) {
+          const h = norm(p.handle);
+          if (p.banned) banned.push(h);
+          const col = String(p.verified_badge || "").toLowerCase();
+          if (col === "blue" || col === "red") vMap[h] = col;
+        }
+        localStorage.setItem("hg_banned", JSON.stringify(banned));
+      }
+      localStorage.setItem(VERIFY_KEY, JSON.stringify(vMap));
+
+      if (Array.isArray(msgs.data)) {
+        localStorage.setItem("hg_msgs", JSON.stringify(msgs.data.map(m => ({
+          id: m.id, author: m.author || "Member", handle: m.handle || "@member", text: m.text || "",
+          time: m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }))));
+      }
+      if (Array.isArray(dms.data)) {
+        const grouped = {};
+        for (const r of dms.data) {
+          const key = r.thread_key || [norm(r.sender_handle), norm(r.recipient_handle)].sort().join("__");
+          (grouped[key] ||= []).push({
+            id: r.id, from: r.sender_handle, to: r.recipient_handle, text: r.text || "",
+            time: r.created_at ? new Date(r.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+          });
+        }
+        localStorage.setItem("hg_dms_v9", JSON.stringify(grouped));
+      }
+      if (Array.isArray(chs.data)) {
+        localStorage.setItem("hg_chs_v9", JSON.stringify(chs.data.map(c => ({
+          id: c.id, name: c.name, handle: c.handle, desc: c.description || "", subscribers: Number(c.subscribers || 1)
+        }))));
+      }
+      if (Array.isArray(stats.data)) {
+        localStorage.setItem("hg_statuses_v9", JSON.stringify(stats.data.map(s => ({
+          id: s.id, name: s.name, handle: s.handle, caption: s.caption || "",
+          time: s.created_at ? new Date(s.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""
+        }))));
+      }
+      window.renderApp?.();
+    } catch {
+      const badgeEl = document.getElementById("liveBadge");
+      if (badgeEl) { badgeEl.textContent = "Offline"; badgeEl.classList.add("warn"); }
+    }
+  }
+
+  sb.channel("hg-app-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "site_controls" }, pullAll)
+    .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, pullAll)
+    .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, pullAll)
+    .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, pullAll)
+    .on("postgres_changes", { event: "*", schema: "public", table: "channels" }, pullAll)
+    .on("postgres_changes", { event: "*", schema: "public", table: "statuses" }, pullAll)
+    .subscribe();
+
+  pullAll();
+  setInterval(() => { if (document.visibilityState === "visible") pullAll(); }, 8000);
+</script>
+</body>
+</html>
